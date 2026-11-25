@@ -10,7 +10,27 @@ export const uiManager = {
     closeAllForms: vi.fn(),
 };
 
-export class ModalFormData {}
+export class ModalFormData {
+    elements = []
+    titleText = undefined
+    submitButtonText = undefined
+
+    #add(type, details) {
+        this.elements.push({ type, ...details })
+        return this
+    }
+
+    title = vi.fn((titleText) => { this.titleText = titleText; return this })
+    submitButton = vi.fn((submitButtonText) => { this.submitButtonText = submitButtonText; return this })
+    divider = vi.fn(() => this.#add('divider', {}))
+    dropdown = vi.fn((label, items, options) => this.#add('dropdown', { label, items, options }))
+    header = vi.fn((text) => this.#add('header', { text }))
+    label = vi.fn((text) => this.#add('label', { text }))
+    slider = vi.fn((label, minimumValue, maximumValue, options) => this.#add('slider', { label, minimumValue, maximumValue, options }))
+    textField = vi.fn((label, placeholderText, options) => this.#add('textField', { label, placeholderText, options }))
+    toggle = vi.fn((label, options) => this.#add('toggle', { label, options }))
+    show = vi.fn(async () => ({ canceled: true, cancelationReason: FormCancelationReason.UserClosed }))
+}
 export class ActionFormData {}
 
 class Observable {
