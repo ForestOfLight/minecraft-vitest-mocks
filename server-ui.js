@@ -42,10 +42,21 @@ class Observable {
         this.#options = options
     }
 
+    #subscribers = new Set()
+
     get options() { return this.#options }
 
     getData() { return this.#data }
-    setData(data) { this.#data = data }
+    setData(data) {
+        this.#data = data
+        for (const callback of this.#subscribers)
+            callback(data)
+    }
+    subscribe(callback) {
+        this.#subscribers.add(callback)
+        return callback
+    }
+    unsubscribe(callback) { return this.#subscribers.delete(callback) }
 }
 
 export class ObservableNumber extends Observable {}
