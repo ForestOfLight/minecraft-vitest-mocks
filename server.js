@@ -19,6 +19,7 @@ export const CustomCommandParamType = {
     String: 'String'
 }
 export const GameMode = { Adventure: 'Adventure', Creative: 'Creative', Spectator: 'Spectator', Survival: 'Survival' }
+export const Direction = { Down: 'Down', East: 'East', North: 'North', South: 'South', Up: 'Up', West: 'West' }
 export const InputButton = { Jump: 'Jump', Sneak: 'Sneak' }
 export const ButtonState = { Pressed: 'Pressed', Released: 'Released' }
 export const StructureMirrorAxis = { X: 'X', Z: 'Z', XZ: 'XZ' }
