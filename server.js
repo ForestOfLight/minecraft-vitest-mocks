@@ -192,6 +192,7 @@ export class Entity {
     #container;
     #equipment = new Map();
     #equippable;
+    #dynamicProperties = new Map();
 
     dimension = world.getDimension('minecraft:overworld')
     id = "1"
@@ -230,7 +231,7 @@ export class Entity {
     applyDamage = vi.fn(() => false)
     applyImpulse = vi.fn()
     applyKnockback = vi.fn()
-    clearDynamicProperties = vi.fn()
+    clearDynamicProperties = vi.fn(() => this.#dynamicProperties.clear())
     clearVelocity = vi.fn()
     extinguishFire = vi.fn(() => false)
     getAABB = vi.fn()
@@ -269,8 +270,8 @@ export class Entity {
         return void 0
     })
     getComponents = vi.fn(() => [])
-    getDynamicProperty = vi.fn()
-    getDynamicPropertyIds = vi.fn(() => [])
+    getDynamicProperty = vi.fn(identifier => this.#dynamicProperties.get(identifier))
+    getDynamicPropertyIds = vi.fn(() => [...this.#dynamicProperties.keys()])
     getDynamicPropertyTotalByteCount = vi.fn(() => 0)
     getEffect = vi.fn()
     getEffects = vi.fn(() => [])
@@ -297,8 +298,13 @@ export class Entity {
     })
     resetProperty = vi.fn()
     runCommand = vi.fn()
-    setDynamicProperties = vi.fn()
-    setDynamicProperty = vi.fn()
+    setDynamicProperties = vi.fn(values => {
+        Object.entries(values ?? {}).forEach(([identifier, value]) => this.setDynamicProperty(identifier, value))
+    })
+    setDynamicProperty = vi.fn((identifier, value) => {
+        if (value === void 0) this.#dynamicProperties.delete(identifier)
+        else this.#dynamicProperties.set(identifier, value)
+    })
     setOnFire = vi.fn(() => false)
     setProperty = vi.fn()
     setRotation = vi.fn((rotation) => this.#rotation)
@@ -554,6 +560,33 @@ export const Container = class Container {
         return void 0
     })
 }
+export const VirtualContainerCloseReason = { PlayerClosed: 'PlayerClosed', PlayerDied: 'PlayerDied', PlayerLeft: 'PlayerLeft', PlayerSpectating: 'PlayerSpectating', ServerClosed: 'ServerClosed', UserBusy: 'UserBusy' }
+export const VirtualContainerOpenErrorReason = { ContainerScreenOpen: 'ContainerScreenOpen', PlayerDead: 'PlayerDead', PlayerNotReady: 'PlayerNotReady', PlayerSleeping: 'PlayerSleeping', PlayerSpectating: 'PlayerSpectating', PreviousScreenClosing: 'PreviousScreenClosing' }
+export class VirtualContainerOpenError extends Error {
+    constructor(reason) {
+        super(reason)
+        this.reason = reason
+    }
+}
+export class VirtualContainer extends Container {
+    #viewers = new Set()
+
+    constructor({ size = 27, title = '' } = {}) {
+        super({ size })
+        this.title = title
+    }
+
+    open = vi.fn(player => { this.#viewers.add(player) })
+    close = vi.fn(player => {
+        if (player !== void 0)
+            return this.#viewers.delete(player) ? 1 : 0
+        const count = this.#viewers.size
+        this.#viewers.clear()
+        return count
+    })
+    getViewers = vi.fn(() => [...this.#viewers])
+}
+
 export class ItemStack {
     #dynamicProperties = new Map()
     #lore = []
@@ -697,6 +730,7 @@ export const world = {
         playerInteractWithEntity: { subscribe: vi.fn(), unsubscribe: vi.fn() },
         playerItemAttackEntity: { subscribe: vi.fn(), unsubscribe: vi.fn() },
         entityHurt: { subscribe: vi.fn(), unsubscribe: vi.fn() },
+        itemUse: { subscribe: vi.fn(), unsubscribe: vi.fn() },
     },
     afterEvents: {
         worldLoad: { subscribe: vi.fn(cb => cb()), unsubscribe: vi.fn() },
@@ -724,6 +758,8 @@ export const world = {
         pressurePlatePush: { subscribe: vi.fn(), unsubscribe: vi.fn() },
         projectileHitEntity: { subscribe: vi.fn(), unsubscribe: vi.fn() },
         gameRuleChange: { subscribe: vi.fn(), unsubscribe: vi.fn() },
+        virtualContainerClose: { subscribe: vi.fn(), unsubscribe: vi.fn() },
+        virtualContainerItemChange: { subscribe: vi.fn(), unsubscribe: vi.fn() },
     },
     getDynamicProperty: vi.fn((key) => worldDynamicPropertyStore.get(key)),
     setDynamicProperty: vi.fn((key, value) => worldDynamicPropertyStore.set(key, value)),
@@ -782,7 +818,14 @@ export const world = {
         removeTickingArea: vi.fn(() => true),
         hasTickingArea: vi.fn(() => false)
     },
-    getPackSettings: vi.fn(() => {})
+    getPackSettings: vi.fn(() => {}),
+    virtualContainerManager: {
+        create: vi.fn(({ size, title } = {}) => {
+            if (!Number.isInteger(size) || size < 1 || size > 54)
+                throw new RangeError(`Virtual container size ${size} is out of bounds.`)
+            return new VirtualContainer({ size, title })
+        })
+    }
 }
 
 export class InvalidStructureError extends Error {};
